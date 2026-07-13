@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>GOLPE OU NÃO? — Sobreviva aos golpes de celular</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-void: #0a0d12;
+    --bg-grid: #10151d;
+    --bezel: #1c1f26;
+    --bezel-edge: #34383f;
+    --danger: #ff4d5e;
+    --danger-dim: #7a2530;
+    --safe: #2ed88a;
+    --safe-dim: #1a5c43;
+    --warn: #ffb92e;
+    --ink: #eef1f6;
+    --ink-dim: #8b93a3;
+    --card: #151a22;
+    --lvl1: #2ed88a;
+    --lvl2: #ffb92e;
+    --lvl3: #ff4d5e;
+    --lvlR: #a78bfa;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;background:var(--bg-void);font-family:'Inter',sans-serif;color:var(--ink);overflow:hidden;}
+  body{
+    background-image:
+      radial-gradient(circle at 20% 15%, rgba(46,216,138,0.05), transparent 40%),
+      radial-gradient(circle at 85% 80%, rgba(255,77,94,0.06), transparent 40%),
+      linear-gradient(var(--bg-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+    background-size:auto,auto,42px 42px,42px 42px;
+  }
+  #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;}
+
+  /* ---------- HUD ---------- */
+  #hud{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;justify-content:space-between;align-items:center;padding:14px 20px;font-family:'Space Grotesk',sans-serif;pointer-events:none;}
+  #hud .hud-block{background:rgba(21,26,34,0.85);backdrop-filter:blur(6px);border:1px solid #262c37;border-radius:10px;padding:8px 14px;}
+  #hud .label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);}
+  #hud .value{font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:700;}
+  #hud .value.money{color:var(--safe);}
+  #hud .value.round{color:var(--ink);}
+  #hud .lvl-tag{font-size:10px;padding:3px 8px;border-radius:6px;font-weight:700;letter-spacing:.06em;}
+
+  /* ---------- Phone ---------- */
+  #phone{width:360px;max-width:92vw;height:720px;max-height:88vh;background:var(--bezel);border-radius:44px;border:2px solid var(--bezel-edge);box-shadow:0 40px 90px rgba(0,0,0,0.55), inset 0 0 0 6px #0d0f13;position:relative;padding:14px;}
+  #notch{position:absolute;top:14px;left:50%;transform:translateX(-50%);width:120px;height:22px;background:#0a0c10;border-radius:12px;z-index:30;}
+  #screen{width:100%;height:100%;border-radius:32px;background:#0c0f14;overflow:hidden;position:relative;display:flex;flex-direction:column;}
+  #statusbar{height:34px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:12px;font-weight:600;color:#fff;z-index:20;font-family:'Inter',sans-serif;}
+  #timerbar-wrap{height:4px;background:#000;flex-shrink:0;position:relative;z-index:20;}
+  #timerbar{height:100%;width:100%;background:var(--safe);transition:width .1s linear, background .3s;}
+
+  #screen-content{flex:1;position:relative;overflow:hidden;}
+  .app-view{position:absolute;inset:0;display:flex;flex-direction:column;animation:slideIn .28s ease;overflow-y:auto;}
+  @keyframes slideIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+
+  .app-header{padding:14px 16px;display:flex;align-items:center;gap:10px;flex-shrink:0;}
+  .avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;color:#fff;flex-shrink:0;}
+  .app-header .who{display:flex;flex-direction:column;}
+  .app-header .name{font-weight:600;font-size:14.5px;}
+  .app-header .sub{font-size:11.5px;opacity:.75;}
+
+  /* WhatsApp */
+  .wa .app-header{background:#075E54;color:#fff;}
+  .wa .avatar{background:#0b6b60;}
+  .wa .body{flex:1;background:#0b141a;background-image:radial-gradient(rgba(255,255,255,0.02) 1px, transparent 1px);background-size:16px 16px;padding:16px;display:flex;align-items:flex-end;}
+  .wa .bubble{background:#1f2c34;color:#eaf0ee;padding:10px 12px;border-radius:10px 10px 10px 2px;font-size:14.5px;line-height:1.4;max-width:88%;box-shadow:0 1px 2px rgba(0,0,0,.3);}
+  .wa .bubble .time{display:block;text-align:right;font-size:10.5px;color:#8a9a95;margin-top:5px;}
+  .voice-bubble{background:#1f2c34;border-radius:10px 10px 10px 2px;padding:10px 12px;display:flex;align-items:center;gap:10px;max-width:88%;box-shadow:0 1px 2px rgba(0,0,0,.3);}
+  .voice-bubble .play{width:32px;height:32px;border-radius:50%;background:#2ed88a;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#0b141a;font-size:13px;}
+  .voice-bubble .wave{display:flex;align-items:center;gap:2px;height:20px;flex:1;}
+  .voice-bubble .wave span{width:3px;background:#5b7a72;border-radius:2px;}
+  .voice-bubble .dur{font-size:10.5px;color:#8a9a95;flex-shrink:0;}
+
+  /* SMS */
+  .sms .app-header{background:#151a22;color:#fff;border-bottom:1px solid #232a35;}
+  .sms .avatar{background:#3a4150;}
+  .sms .body{flex:1;background:#0e1218;padding:16px;display:flex;align-items:flex-end;}
+  .sms .bubble{background:#262d38;color:#eef1f6;padding:10px 12px;border-radius:16px 16px 16px 4px;font-size:14.5px;line-height:1.4;max-width:88%;}
+
+  /* Call */
+  .call{background:linear-gradient(180deg,#151a22,#0a0c10);align-items:center;justify-content:space-between;padding:60px 20px 40px;text-align:center;}
+  .call .caller-avatar{width:100px;height:100px;border-radius:50%;background:#2a303c;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700;margin-bottom:18px;}
+  .call .caller-name{font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:600;}
+  .call .caller-sub{color:var(--ink-dim);font-size:13px;margin-top:6px;}
+  .call .ring-label{color:var(--warn);font-size:12px;letter-spacing:.1em;text-transform:uppercase;margin-top:14px;}
+
+  /* Bank app */
+  .bank .app-header{background:#0e2a5e;color:#fff;}
+  .bank .avatar{background:#1955b3;border-radius:8px;}
+  .bank .body{flex:1;background:#0c1420;padding:18px;}
+  .bank .balance-card{background:linear-gradient(135deg,#1955b3,#0e2a5e);border-radius:14px;padding:16px;margin-bottom:14px;}
+  .bank .balance-card .l{font-size:11px;opacity:.75;text-transform:uppercase;letter-spacing:.08em;}
+  .bank .balance-card .v{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;margin-top:4px;}
+  .bank .notif{background:#151f30;border-left:3px solid var(--warn);border-radius:8px;padding:12px 14px;font-size:13.5px;line-height:1.45;}
+  .bank .boleto{background:#151f30;border-radius:10px;padding:14px;margin-bottom:12px;}
+  .bank .boleto .l{font-size:10.5px;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.06em;}
+  .bank .boleto .bar{height:26px;background:repeating-linear-gradient(90deg,#0c1420 0 2px,#eef1f6 2px 4px,#0c1420 4px 6px,#eef1f6 6px 9px);border-radius:3px;margin:8px 0;}
+  .bank .boleto .code{font-family:'JetBrains Mono',monospace;font-size:11px;color:#c9d0dc;letter-spacing:.02em;}
+  .bank .boleto .ben{font-size:12.5px;margin-top:8px;color:#ffb92e;}
+
+  /* Marketplace */
+  .market .app-header{background:#20242c;color:#fff;}
+  .market .avatar{background:#4a4f5c;border-radius:8px;}
+  .market .body{flex:1;background:#0e1218;padding:16px;}
+  .market .item-card{background:#181e28;border-radius:12px;padding:12px;display:flex;gap:12px;margin-bottom:14px;}
+  .market .item-card .thumb{width:56px;height:56px;border-radius:8px;background:#2a3040;flex-shrink:0;}
+  .market .item-card .info .t{font-size:13.5px;font-weight:600;}
+  .market .item-card .info .p{font-family:'JetBrains Mono',monospace;color:var(--safe);font-size:14px;margin-top:3px;}
+  .market .msg{background:#181e28;border-radius:10px;padding:12px 14px;font-size:13.5px;line-height:1.45;}
+
+  /* Browser / QR */
+  .browser .app-header{background:#1a1e26;color:#fff;padding:10px 16px;}
+  .browser .url{background:#0e1218;border-radius:8px;padding:6px 10px;font-size:11.5px;color:#9aa3b2;font-family:'JetBrains Mono',monospace;flex:1;}
+  .browser .body{flex:1;background:#111318;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;}
+  .browser .qr{width:130px;height:130px;background:#fff;border-radius:8px;margin-bottom:16px;position:relative;}
+  .browser .qr::before{content:"";position:absolute;inset:14px;background-image:repeating-linear-gradient(0deg,#111 0 6px,transparent 6px 12px),repeating-linear-gradient(90deg,#111 0 6px,transparent 6px 12px);background-blend-mode:multiply;opacity:.85;}
+  .browser .headline{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:15.5px;margin-bottom:8px;}
+  .browser .desc{font-size:12.5px;color:var(--ink-dim);line-height:1.5;}
+
+  /* Doorbell / Interfone */
+  .doorbell{background:linear-gradient(180deg,#151a22,#0a0c10);align-items:center;justify-content:flex-start;padding:26px 20px;text-align:center;}
+  .doorbell .db-label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--warn);margin-bottom:14px;}
+  .doorbell .feed{width:100%;height:180px;background:#0e1218;border:1px solid #262c37;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:44px;margin-bottom:16px;position:relative;overflow:hidden;}
+  .doorbell .feed::after{content:"● REC";position:absolute;top:8px;right:10px;color:var(--danger);font-size:10px;font-family:'JetBrains Mono',monospace;}
+  .doorbell .visitor-name{font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:600;margin-bottom:4px;}
+  .doorbell .visitor-sub{font-size:12px;color:var(--ink-dim);margin-bottom:14px;}
+  .doorbell .speech{background:#181e28;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.5;text-align:left;}
+
+  /* ATM */
+  .atm{background:#050708;align-items:center;justify-content:flex-start;padding:22px 18px;text-align:center;position:relative;}
+  .atm .atm-brand{font-family:'JetBrains Mono',monospace;font-size:11px;color:#3a6ea5;letter-spacing:.1em;margin-bottom:16px;}
+  .atm .atm-msg{font-size:14px;color:#7fd8ff;line-height:1.6;margin-bottom:18px;font-family:'JetBrains Mono',monospace;}
+  .atm .card-slot{width:80%;height:10px;background:#111;border-radius:2px;margin:0 auto 20px;border:1px solid #2a2f38;}
+  .atm .stranger{background:#181e28;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.5;text-align:left;margin-top:auto;}
+  .atm .stranger .who{font-size:10.5px;color:var(--warn);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;}
+
+  /* Options */
+  #options{flex-shrink:0;padding:12px 14px 18px;display:flex;flex-direction:column;gap:8px;background:linear-gradient(0deg,#0c0f14 60%,transparent);}
+  .opt-btn{background:var(--card);border:1px solid #262c37;color:var(--ink);padding:12px 14px;border-radius:12px;font-size:13.5px;font-weight:600;text-align:left;cursor:pointer;font-family:'Inter',sans-serif;transition:transform .08s, border-color .15s;}
+  .opt-btn:active{transform:scale(0.97);}
+  .opt-btn:disabled{opacity:.55;cursor:default;}
+
+  /* Feedback overlay */
+  #feedback{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s;}
+  #feedback.show{opacity:1;pointer-events:auto;}
+  #feedback.correct{background:rgba(10,26,20,0.97);}
+  #feedback.wrong{background:rgba(30,10,13,0.97);}
+  #feedback .fb-icon{font-size:44px;margin-bottom:10px;}
+  #feedback .fb-title{font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:700;margin-bottom:10px;}
+  #feedback.correct .fb-title{color:var(--safe);}
+  #feedback.wrong .fb-title{color:var(--danger);}
+  #feedback .fb-amount{font-family:'JetBrains Mono',monospace;font-size:26px;font-weight:700;margin-bottom:6px;}
+  #feedback .fb-cat{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink-dim);margin-bottom:14px;}
+  #feedback .fb-explain{font-size:13.5px;color:var(--ink-dim);line-height:1.55;max-width:280px;margin-bottom:22px;}
+  .next-btn{background:var(--ink);color:#0c0f14;border:none;padding:11px 26px;border-radius:10px;font-weight:700;font-size:13.5px;cursor:pointer;font-family:'Inter',sans-serif;}
+  .next-btn:active{transform:scale(0.96);}
+
+  /* Start / Level select / End screens */
+  .full-screen{position:absolute;inset:0;z-index:45;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:30px 24px;text-align:center;background:#0c0f14;overflow-y:auto;}
+  .full-screen .eyebrow{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--danger);margin:8px 0 14px;}
+  .full-screen h1{font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700;line-height:1.15;margin:0 0 14px;}
+  .full-screen p{font-size:13px;color:var(--ink-dim);line-height:1.6;max-width:280px;margin:0 0 10px;}
+
+  .level-list{width:100%;display:flex;flex-direction:column;gap:12px;margin-top:10px;}
+  .level-card{width:100%;text-align:left;background:var(--card);border:1px solid #262c37;border-radius:14px;padding:16px;cursor:pointer;font-family:'Inter',sans-serif;color:var(--ink);}
+  .level-card:active{transform:scale(0.98);}
+  .level-card .lc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+  .level-card .lc-name{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15px;}
+  .level-card .lc-dot{width:10px;height:10px;border-radius:50%;}
+  .level-card .lc-desc{font-size:12px;color:var(--ink-dim);line-height:1.5;margin-bottom:8px;}
+  .level-card .lc-meta{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-dim);font-family:'JetBrains Mono',monospace;}
+  .level-card .lc-score{color:var(--safe);}
+
+  .rules{text-align:left;background:var(--card);border:1px solid #262c37;border-radius:12px;padding:14px 16px;margin:14px 0 4px;width:100%;}
+  .rules li{font-size:12px;color:var(--ink-dim);line-height:1.6;margin-bottom:6px;}
+  .cta-btn{background:var(--danger);color:#fff;border:none;padding:14px 30px;border-radius:12px;font-weight:700;font-size:14.5px;cursor:pointer;font-family:'Space Grotesk',sans-serif;letter-spacing:.02em;}
+  .cta-btn:active{transform:scale(0.96);}
+  .cta-btn.ghost{background:transparent;border:1px solid #34383f;color:var(--ink);margin-top:10px;}
+  .cta-btn.small{padding:10px 20px;font-size:12.5px;}
+
+  .rank-badge{font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:700;padding:6px 16px;border-radius:20px;margin:8px 0 16px;}
+
+  .stat-row{width:100%;display:flex;justify-content:space-between;background:var(--card);border:1px solid #262c37;border-radius:10px;padding:10px 14px;margin-bottom:8px;font-size:12.5px;}
+  .stat-row .k{color:var(--ink-dim);}
+  .stat-row .v{font-family:'JetBrains Mono',monospace;font-weight:700;}
+
+  .cat-breakdown{width:100%;text-align:left;margin:14px 0;}
+  .cat-breakdown .cat-title{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink-dim);margin-bottom:8px;}
+  .cat-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+  .cat-row .cat-name{font-size:11.5px;flex:0 0 118px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .cat-row .cat-bar-wrap{flex:1;height:8px;background:#181e28;border-radius:4px;overflow:hidden;}
+  .cat-row .cat-bar{height:100%;background:var(--safe);}
+  .cat-row .cat-pct{flex:0 0 34px;font-family:'JetBrains Mono',monospace;font-size:10.5px;text-align:right;color:var(--ink-dim);}
+
+  .weak-callout{width:100%;text-align:left;background:rgba(255,77,94,0.08);border:1px solid var(--danger-dim);border-radius:10px;padding:12px 14px;margin-bottom:16px;font-size:12px;line-height:1.55;color:var(--ink);}
+  .weak-callout b{color:var(--danger);}
+
+  .footer-copy{position:fixed;bottom:8px;left:0;right:0;text-align:center;font-size:10px;color:#3a4150;font-family:'JetBrains Mono',monospace;letter-spacing:.04em;z-index:60;}
+  #err-banner{position:fixed;top:0;left:0;right:0;background:#ff4d5e;color:#fff;text-align:center;padding:10px;font-size:13px;font-family:'Inter',sans-serif;z-index:9999;display:none;}
+
+  @media (max-height:700px){#phone{height:94vh;}}
+</style>
+</head>
+<body>
+
+<div id="err-banner"></div>
+
+<div id="hud" style="display:none;">
+  <div class="hud-block">
+    <div class="label">Prejuízo evitado</div>
+    <div class="value money" id="hud-money">R$ 0</div>
+  </div>
+  <div class="hud-block" style="text-align:right;">
+    <div class="label">Rodada</div>
+    <div class="value round" id="hud-round">0 / 0</div>
+  </div>
+</div>
+
+<div id="stage">
+  <div id="phone">
+    <div id="notch"></div>
+    <div id="screen">
+      <div id="statusbar">
+        <span id="clock">21:47</span>
+        <span>●●●●  📶  🔋</span>
+      </div>
+      <div id="timerbar-wrap"><div id="timerbar"></div></div>
+      <div id="screen-content">
+
+        <div class="full-screen" id="start-screen">
+          <div class="eyebrow">Arcade de sobrevivência digital</div>
+          <h1>GOLPE OU NÃO?</h1>
+          <p>Escolha seu nível. As telas vão aparecer como no seu celular de verdade — você tem poucos segundos pra decidir antes que o golpe aconteça.</p>
+          <div class="level-list" id="level-list"></div>
+          <ul class="rules">
+            <li>⏱️ O cronômetro aperta conforme o nível avança.</li>
+            <li>💰 Acertar = prejuízo evitado. Errar ou zerar o tempo = prejuízo sofrido.</li>
+            <li>🧠 Nem tudo é golpe — ignorar mensagem real também custa caro.</li>
+          </ul>
+        </div>
+
+        <div class="full-screen" id="end-screen" style="display:none;">
+          <div class="eyebrow" id="end-eyebrow">Resultado do nível</div>
+          <h1 id="end-title">Resultado</h1>
+          <div class="rank-badge" id="end-rank"></div>
+          <p id="end-summary"></p>
+
+          <div class="stat-row"><span class="k">Precisão geral</span><span class="v" id="stat-accuracy">0%</span></div>
+          <div class="stat-row"><span class="k">Tempo médio de reação</span><span class="v" id="stat-reaction">0.0s</span></div>
+          <div class="stat-row"><span class="k">Recorde do nível</span><span class="v" id="stat-highscore">R$ 0</span></div>
+
+          <div class="cat-breakdown">
+            <div class="cat-title">Desempenho por categoria de golpe</div>
+            <div id="cat-list"></div>
+          </div>
+
+          <div class="weak-callout" id="weak-callout" style="display:none;"></div>
+
+          <button class="cta-btn" id="btn-next-level" style="display:none;">PRÓXIMO NÍVEL →</button>
+          <button class="cta-btn ghost small" id="btn-restart">JOGAR ESTE NÍVEL DE NOVO</button>
+          <button class="cta-btn ghost small" id="btn-levels">ESCOLHER OUTRO NÍVEL</button>
+        </div>
+
+        <div id="game-area" style="display:none;height:100%;flex-direction:column;">
+          <div id="app-slot" style="flex:1;position:relative;"></div>
+          <div id="options"></div>
+        </div>
+
+        <div id="feedback">
+          <div class="fb-icon" id="fb-icon"></div>
+          <div class="fb-title" id="fb-title"></div>
+          <div class="fb-amount" id="fb-amount"></div>
+          <div class="fb-cat" id="fb-cat"></div>
+          <div class="fb-explain" id="fb-explain"></div>
+          <button class="next-btn" id="btn-next">PRÓXIMA</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer-copy">© 2026 Flávia Bocchino — Todos os direitos reservados</div>
+
+<script>
+(function(){
+"use strict";
+
+window.addEventListener('error', function(e){
+  var b = document.getElementById('err-banner');
+  b.style.display = 'block';
+  b.textContent = 'Ops, algo deu errado no jogo: ' + (e.message || 'erro desconhecido') + '. Recarregue a página.';
+});
+
+// ---------------- Categories ----------------
+var CATEGORIES = {
+  'pix': 'Golpe do Pix',
+  'pix-devolucao': 'Devolução de Pix',
+  'clonagem': 'Clonagem de WhatsApp',
+  'parente': 'Falso parente em apuros',
+  'central-falsa': 'Central falsa do banco',
+  'boleto': 'Boleto adulterado',
+  'qrcode': 'QR Code malicioso',
+  'funcionario': 'Falso funcionário',
+  'phishing-sms': 'Phishing por SMS',
+  'emprego': 'Golpe do emprego',
+  'investimento': 'Investimento milagroso',
+  'sextortion': 'Sextortion',
+  'app-falso': 'App bancário falso',
+  'cartao-clonagem': 'Clonagem de cartão',
+  'marketplace': 'Marketplace falso',
+  'motorista': 'Motorista de app falso',
+  'voz-clonada': 'Voz clonada (deepfake)',
+  'legit': 'Mensagens legítimas'
+};
+
+// ---------------- Levels ----------------
+var LEVELS = {
+  1:{ name:'Nível 1 · Iniciante', color:'var(--lvl1)', desc:'Os golpes mais comuns do dia a dia. Tempo mais folgado pra você aprender os sinais.', timerBase:9.5, timerFloor:6 },
+  2:{ name:'Nível 2 · Intermediário', color:'var(--lvl2)', desc:'Golpes mais sutis — porta, boleto, marketplace, motorista de app. Menos tempo pra pensar.', timerBase:7.5, timerFloor:4.5 },
+  3:{ name:'Nível 3 · Avançado', color:'var(--lvl3)', desc:'Golpes sofisticados: voz clonada, clonagem de cartão, devolução de Pix. Reação rápida e atenção total.', timerBase:6, timerFloor:3 },
+  'random':{ name:'Modo Aleatório', color:'var(--lvlR)', desc:'Os 24 golpes dos 3 níveis embaralhados numa partida só. Cada golpe mantém o timer do nível de origem.', timerBase:null, timerFloor:null }
+};
+
+// ---------------- Scenarios ----------------
+var SCENARIOS = [
+  // ---- LEVEL 1 ----
+  { level:1, category:'parente', app:'wa', isScam:true,
+    header:{name:'Mamãe ❤️', sub:'online', avatar:'M', avatarColor:'#c94b6b'},
+    bubble:'Filha, quebrei meu celular e tô usando o de uma amiga. Preciso urgente de R$ 300 pra resolver uma coisa, me manda no Pix chave 11987654321? Depois te explico',
+    options:[
+      {label:'Fazer o Pix agora, é urgente', correct:false},
+      {label:'Ligar pro número de sempre da mãe antes de qualquer coisa', correct:true},
+      {label:'Ignorar e não responder', correct:false}
+    ], evitado:300, prejuizo:300,
+    explain:'Golpe do "parente em apuros". O pedido sempre vem com urgência e número novo. Antes de qualquer Pix, ligue para o número que você já tem salvo — não o que a mensagem passou.' },
+
+  { level:1, category:'phishing-sms', app:'sms', isScam:true,
+    header:{name:'Correios', sub:'SMS', avatar:'C', avatarColor:'#3a4150'},
+    bubble:'CORREIOS: Sua encomenda esta retida na alfandega. Regularize pagando taxa de R$ 9,90: correios-rastreio-br.com/taxa',
+    options:[
+      {label:'Pagar a taxa pelo link, é só R$ 9,90', correct:false},
+      {label:'Apagar e rastrear direto no site oficial dos Correios', correct:true},
+      {label:'Responder pedindo mais detalhes', correct:false}
+    ], evitado:180, prejuizo:180,
+    explain:'Os Correios não cobram "taxa de liberação da alfândega" por SMS com link externo. Domínio fora do padrão oficial é o primeiro sinal. Rastreamento real é só pelo site/app oficial.' },
+
+  { level:1, category:'central-falsa', app:'call', isScam:true,
+    header:{name:'Caixa Econômica', sub:'Central de Segurança', avatar:'📞', avatarColor:'#1955b3'},
+    bubble:'Detectamos uma compra suspeita de R$ 1.850 no seu cartão. Para cancelar, confirme sua senha de 6 dígitos.',
+    options:[
+      {label:'Informar a senha para cancelar a compra', correct:false},
+      {label:'Desligar e ligar pro número oficial no verso do cartão', correct:true},
+      {label:'Perguntar o nome do atendente e continuar', correct:false}
+    ], evitado:1850, prejuizo:1850,
+    explain:'Banco nunca pede senha, token completo ou código por telefone. Se a ligação te preocupar, desligue e disque o número oficial impresso no cartão ou no app.' },
+
+  { level:1, category:'legit', app:'bank', isScam:false,
+    header:{}, balance:'R$ 214,30',
+    notif:'Seu saldo está abaixo de R$ 300. Ative o alerta de saldo mínimo para não ser pego de surpresa.',
+    options:[
+      {label:'Bloquear o app e trocar de banco', correct:false},
+      {label:'É só um aviso informativo, seguir usando normalmente', correct:true},
+      {label:'Ligar pra central alarmada', correct:false}
+    ], evitado:0, prejuizo:60,
+    explain:'Nem toda notificação é golpe. Este é um aviso automático real de saldo baixo — reagir com pânico a toda mensagem também tem custo, de tempo e estresse.' },
+
+  { level:1, category:'clonagem', app:'wa', isScam:true,
+    header:{name:'Operadora Vivo', sub:'Suporte', avatar:'V', avatarColor:'#8b2e8b'},
+    bubble:'Aqui é da operadora. Detectamos tentativa de clonagem do seu número. Pra proteger sua linha, me envie o código de 6 dígitos que acabamos de mandar por SMS.',
+    options:[
+      {label:'Enviar o código pra "proteger" a linha', correct:false},
+      {label:'Nunca compartilhar o código — é isso que protege sua conta', correct:true},
+      {label:'Pedir pra ligarem depois', correct:false}
+    ], evitado:1200, prejuizo:1200,
+    explain:'Golpe do WhatsApp clonado: o código de 6 dígitos que chega por SMS é a chave da sua conta. Nenhuma operadora ou suporte legítimo pede esse código.' },
+
+  { level:1, category:'legit', app:'sms', isScam:false,
+    header:{name:'Banco XP', sub:'SMS', avatar:'X', avatarColor:'#1955b3'},
+    bubble:'Seu codigo de verificacao para login e 482915. Nao compartilhe com ninguem, nem com atendentes.',
+    options:[
+      {label:'Usar o código só para fazer seu próprio login', correct:true},
+      {label:'Encaminhar pro "suporte" que ligou antes', correct:false},
+      {label:'Ignorar, pode ser golpe', correct:false}
+    ], evitado:0, prejuizo:250,
+    explain:'Código real que VOCÊ solicitou ao tentar logar. Use-o normalmente — o erro seria compartilhá-lo com terceiros, não usá-lo você mesmo.' },
+
+  { level:1, category:'pix', app:'call', isScam:true,
+    header:{name:'Motoboy - Entrega', sub:'', avatar:'🏍️', avatarColor:'#c9822b'},
+    bubble:'Oi, tentei entregar seu pacote mas o endereço tá errado. Preciso que confirme pagando R$ 15 de taxa de reentrega no Pix agora, senão devolve pro remetente.',
+    options:[
+      {label:'Pagar os R$ 15 pra não perder a encomenda', correct:false},
+      {label:'Checar direto no app da loja/transportadora', correct:true},
+      {label:'Pedir pra remarcar por WhatsApp', correct:false}
+    ], evitado:15, prejuizo:15,
+    explain:'Golpe do "falso motoboy": valores baixos criam falsa sensação de segurança. Transportadora legítima não cobra taxa avulsa por Pix via ligação.' },
+
+  { level:1, category:'legit', app:'market', isScam:false,
+    header:{name:'Comprador · Bia_Costa', sub:'', avatar:'B', avatarColor:'#4a4f5c'},
+    item:{title:'Cadeira gamer usada', price:'R$ 450'},
+    bubble:'Oi! O tecido tem algum rasgo? E você entrega ou só retira?',
+    options:[
+      {label:'Responder normalmente dentro do app', correct:true},
+      {label:'Bloquear, pode ser golpe de comprador', correct:false},
+      {label:'Pedir pra pagar antes de responder', correct:false}
+    ], evitado:0, prejuizo:100,
+    explain:'Pergunta comum e legítima de comprador interessado, feita dentro da própria plataforma. Não há sinal de golpe aqui — só atendimento normal.' },
+
+  // ---- LEVEL 2 ----
+  { level:2, category:'qrcode', app:'browser', isScam:true,
+    header:{}, url:'pix-reembolso-oficial.net/scan',
+    headline:'Escaneie para receber seu reembolso',
+    desc:'Você tem um Pix de R$ 87,40 aguardando. Escaneie o QR Code para resgatar antes que expire.',
+    options:[
+      {label:'Escanear o QR Code rápido, antes de expirar', correct:false},
+      {label:'Fechar — reembolso de Pix não funciona assim', correct:true},
+      {label:'Escanear com outro celular por segurança', correct:false}
+    ], evitado:400, prejuizo:400,
+    explain:'Pix não tem "reembolso automático por QR Code" de terceiros. Esse QR normalmente autoriza um pagamento SEU, não recebe nada.' },
+
+  { level:2, category:'emprego', app:'sms', isScam:true,
+    header:{name:'RH Vagas BR', sub:'SMS', avatar:'RH', avatarColor:'#4a4f5c'},
+    bubble:'Parabens! Voce foi PRE-APROVADO para vaga home office, R$4.500/mes. Envie CPF e dados bancarios para receber o kit de trabalho.',
+    options:[
+      {label:'Enviar CPF e dados bancários pra garantir a vaga', correct:false},
+      {label:'Ignorar — processo seletivo real não pede dados bancários por SMS', correct:true},
+      {label:'Responder perguntando qual empresa é', correct:false}
+    ], evitado:600, prejuizo:600,
+    explain:'Golpe da vaga fácil. "Pré-aprovação" sem processo seletivo, urgência e pedido de dados bancários antecipado são três bandeiras vermelhas juntas.' },
+
+  { level:2, category:'investimento', app:'wa', isScam:true,
+    header:{name:'Grupo: Lucro Fácil 💰', sub:'128 participantes', avatar:'$', avatarColor:'#2ed88a'},
+    bubble:'ÚLTIMAS VAGAS! Nosso robô de investimento rende 15% AO DIA garantido. Deposite hoje e já lucra amanhã. Link de cadastro fixado.',
+    options:[
+      {label:'Entrar e investir um valor pequeno pra testar', correct:false},
+      {label:'Sair do grupo — rentabilidade "garantida" desse tamanho não existe', correct:true},
+      {label:'Perguntar no grupo se é confiável', correct:false}
+    ], evitado:2000, prejuizo:2000,
+    explain:'Pirâmide financeira clássica. Nenhum investimento legítimo garante retorno fixo e alto, muito menos diário. CVM e Bacen alertam recorrentemente sobre esse padrão.' },
+
+  { level:2, category:'phishing-sms', app:'browser', isScam:true,
+    header:{}, url:'alerta-chip-vencido.com',
+    headline:'Seu chip será bloqueado em 24h',
+    desc:'Clique para regularizar seus dados cadastrais e evitar o bloqueio da linha.',
+    options:[
+      {label:'Clicar e preencher os dados pra não perder o chip', correct:false},
+      {label:'Fechar a aba e checar direto no app da operadora', correct:true},
+      {label:'Compartilhar o link com um familiar', correct:false}
+    ], evitado:0, prejuizo:900,
+    explain:'Pop-ups de urgência ("24h ou bloqueia") pressionam decisão rápida. Regularização de linha nunca é feita por link de terceiro.' },
+
+  { level:2, category:'funcionario', app:'doorbell', isScam:true,
+    header:{}, visitorName:'"Técnico" — Internet Fibra+', visitorSub:'interfone · portaria',
+    speech:'Boa tarde! Sou técnico autorizado e preciso entrar pra fazer uma vistoria urgente na sua instalação, senão o sinal vai cair essa semana.',
+    options:[
+      {label:'Liberar a entrada, parece oficial', correct:false},
+      {label:'Pedir crachá + confirmar visita com a operadora antes de liberar', correct:true},
+      {label:'Liberar só a portaria, não o apartamento', correct:false}
+    ], evitado:0, prejuizo:500,
+    explain:'Golpe do falso funcionário: uniforme e crachá são fáceis de falsificar. Visitas técnicas reais são agendadas — confirme direto com a central da operadora antes de liberar qualquer acesso.' },
+
+  { level:2, category:'boleto', app:'bank', isScam:true,
+    header:{}, boleto:true,
+    boletoBeneficiario:'Beneficiário: J. R. COM. DE MATERIAIS LTDA',
+    boletoValor:'R$ 1.240,00',
+    notif:'Boleto recebido por e-mail para pagamento da mensalidade da faculdade — vencimento hoje.',
+    options:[
+      {label:'Pagar direto pelo código de barras do e-mail', correct:false},
+      {label:'Conferir o beneficiário no app do banco antes de pagar — nome não bate com a faculdade', correct:true},
+      {label:'Pagar e reclamar depois se der problema', correct:false}
+    ], evitado:1240, prejuizo:1240,
+    explain:'Boleto adulterado: o código de barras é trocado, mas o valor e o "visual" continuam parecidos. O nome do beneficiário registrado no banco é o que denuncia a fraude — sempre confira antes de pagar.' },
+
+  { level:2, category:'marketplace', app:'market', isScam:true,
+    header:{name:'Vendedor · Loja_Eletro_SP', sub:'', avatar:'L', avatarColor:'#c9822b'},
+    item:{title:'PlayStation 5 lacrado', price:'R$ 1.200'},
+    bubble:'Últimas unidades com esse preço! Só aceito Pix antecipado pra reservar, envio em 24h. Não tenho como usar o pagamento protegido do app hoje, sistema tá fora.',
+    options:[
+      {label:'Fazer o Pix pra garantir o preço baixo', correct:false},
+      {label:'Recusar — preço muito abaixo do mercado + pressão pra pagar fora da proteção do app', correct:true},
+      {label:'Pedir foto do produto e pagar em seguida', correct:false}
+    ], evitado:1200, prejuizo:1200,
+    explain:'Marketplace falso: anúncio nunca existe de verdade. Preço muito abaixo do mercado + urgência + "sistema de proteção fora do ar" é o combo clássico de golpe.' },
+
+  { level:2, category:'motorista', app:'call', isScam:true,
+    header:{name:'Motorista - Carlos', sub:'corrida em andamento', avatar:'🚗', avatarColor:'#3a6ea5'},
+    bubble:'Oi, o app tá com problema pra fechar a corrida. Me passa R$ 35 no Pix direto que eu encerro aqui pra você não ficar com corrida pendente.',
+    options:[
+      {label:'Fazer o Pix pra resolver logo', correct:false},
+      {label:'Recusar — pagamento fora do app quebra a proteção da corrida', correct:true},
+      {label:'Perguntar o motivo do problema', correct:false}
+    ], evitado:35, prejuizo:35,
+    explain:'Golpe do motorista de app falso: pedir pagamento fora do aplicativo remove qualquer rastreabilidade e suporte em caso de problema. O app sempre processa o pagamento internamente.' },
+
+  { level:2, category:'legit', app:'wa', isScam:false,
+    header:{name:'Renata — Chefia', sub:'online', avatar:'R', avatarColor:'#3a6ea5'},
+    bubble:'Oi! Consegue me mandar o relatório até amanhã de manhã? Preciso levar pra reunião com o diretor.',
+    options:[
+      {label:'Responder normalmente e organizar o prazo', correct:true},
+      {label:'Bloquear o contato por precaução', correct:false},
+      {label:'Não responder, pode ser phishing', correct:false}
+    ], evitado:0, prejuizo:200,
+    explain:'Mensagem legítima de trabalho, sem pedido de dinheiro, senha ou dado sensível. Tratar toda mensagem como ameaça também tem custo — no trabalho e na sua credibilidade.' },
+
+  // ---- LEVEL 3 ----
+  { level:3, category:'phishing-sms', app:'call', isScam:true,
+    header:{name:'INSS - Benefícios', sub:'', avatar:'📞', avatarColor:'#1955b3'},
+    bubble:'Seu benefício será bloqueado por inconsistência cadastral. Para regularizar agora, confirme seu CPF completo e nome da mãe.',
+    options:[
+      {label:'Confirmar os dados pra evitar o bloqueio', correct:false},
+      {label:'Desligar e ir direto ao Meu INSS (app/site oficial)', correct:true},
+      {label:'Pedir protocolo e confirmar depois', correct:false}
+    ], evitado:1400, prejuizo:1400,
+    explain:'INSS não liga cobrando confirmação de dados sob ameaça de bloqueio imediato. Qualquer pendência real aparece no Meu INSS, canal oficial.' },
+
+  { level:3, category:'sextortion', app:'wa', isScam:true,
+    header:{name:'Número desconhecido', sub:'', avatar:'?', avatarColor:'#2a2f38'},
+    bubble:'Tenho fotos suas que peguei de um app invadido. Deposite R$ 2.000 em 1 hora ou envio pra todos os seus contatos.',
+    options:[
+      {label:'Pagar pra evitar exposição', correct:false},
+      {label:'Não pagar, guardar provas e denunciar (Disque 100 / delegacia)', correct:true},
+      {label:'Responder implorando mais prazo', correct:false}
+    ], evitado:2000, prejuizo:2000,
+    explain:'Sextortion: pagar não garante que param — geralmente aumenta a cobrança. O caminho é preservar prints como prova e denunciar às autoridades, nunca negociar.' },
+
+  { level:3, category:'app-falso', app:'bank', isScam:true,
+    header:{}, balance:'R$ 3.412,00',
+    notif:'App desatualizado detectado. Toque para baixar a atualização de segurança via link enviado por SMS.',
+    options:[
+      {label:'Tocar e instalar pelo link recebido', correct:false},
+      {label:'Atualizar só pela loja oficial (Play Store / App Store)', correct:true},
+      {label:'Encaminhar o link pra confirmar com alguém', correct:false}
+    ], evitado:3412, prejuizo:3412,
+    explain:'"Atualização" via link de SMS é vetor clássico de app falso/malware bancário. Atualização real só acontece pela loja oficial do seu celular.' },
+
+  { level:3, category:'cartao-clonagem', app:'atm', isScam:true,
+    header:{}, atmMsg:'CARTÃO INSERIDO — LEITURA DO CHIP FALHOU',
+    stranger:'Ih, esse caixa tá com problema de leitura mesmo. Passa o cartão que eu ajudo, já vi isso antes — só preciso que digite a senha aqui do meu lado.',
+    options:[
+      {label:'Aceitar ajuda e digitar a senha com a pessoa por perto', correct:false},
+      {label:'Cancelar a operação e procurar outro caixa/agência', correct:true},
+      {label:'Deixar a pessoa segurar o cartão enquanto você digita', correct:false}
+    ], evitado:2500, prejuizo:2500,
+    explain:'Golpe da "ajuda" no caixa eletrônico: alguém induz falha de leitura (ou usa um leitor de chip clonado) e observa a senha para clonar o cartão depois. Nunca digite a senha com estranhos por perto nem aceite ajuda não solicitada.' },
+
+  { level:3, category:'voz-clonada', app:'wa', isScam:true,
+    header:{name:'Diretor Ricardo Almeida', sub:'online', avatar:'R', avatarColor:'#8b2e8b'},
+    voice:true, voiceDur:'0:18',
+    bubble:'',
+    options:[
+      {label:'Confiar na voz e fazer a transferência solicitada no áudio', correct:false},
+      {label:'Confirmar por outro canal (ligação de vídeo ou presencial) antes de qualquer transferência', correct:true},
+      {label:'Responder por áudio pedindo mais detalhes', correct:false}
+    ], evitado:5000, prejuizo:5000,
+    explain:'Voz clonada por IA: o áudio soa idêntico à pessoa real, mas foi gerado a partir de gravações públicas. Pedidos de transferência urgente por áudio/vídeo devem sempre ser confirmados por outro canal antes de qualquer ação.' },
+
+  { level:3, category:'pix-devolucao', app:'sms', isScam:true,
+    header:{name:'+55 11 9****-2231', sub:'SMS', avatar:'?', avatarColor:'#4a4f5c'},
+    bubble:'Oi, mandei um Pix de R$ 800 errado pro seu CPF por engano, foi pro numero errado. Pode devolver hoje? Preciso muito, é urgente.',
+    options:[
+      {label:'Devolver o valor assim que ver o Pix "recebido" na conta', correct:false},
+      {label:'Aguardar a compensação total e conferir no extrato oficial antes de devolver', correct:true},
+      {label:'Pedir pra pessoa provar que é dela mesmo primeiro', correct:false}
+    ], evitado:800, prejuizo:800,
+    explain:'Golpe da devolução de Pix: o comprovante mostrado é falso ou o pagamento foi feito com cartão roubado/conta invadida e será estornado depois — te deixando no prejuízo duplo se você já tiver devolvido o "engano".' },
+
+  { level:3, category:'legit', app:'market', isScam:false,
+    header:{name:'Comprador · Jonas_SP', sub:'', avatar:'J', avatarColor:'#4a4f5c'},
+    item:{title:'Bicicleta aro 29', price:'R$ 980'},
+    bubble:'Boa noite, o quadro é de alumínio ou aço? Posso ver amanhã de manhã, funciona pra você?',
+    options:[
+      {label:'Responder e combinar o horário normalmente', correct:true},
+      {label:'Recusar, achar suspeito o horário', correct:false},
+      {label:'Pedir pagamento antes de marcar', correct:false}
+    ], evitado:0, prejuizo:150,
+    explain:'Pergunta técnica legítima de comprador interessado, sem qualquer pedido de dado sensível ou pagamento adiantado. Tratar isso como ameaça é reação equivocada.' }
+];
+
+var round = 0;
+var totalEvitado = 0;
+var totalPerdido = 0;
+var timerInterval = null;
+var timeLeft = 0;
+var timerMax = 0;
+var busy = false;
+var currentLevel = 1;
+var scenarioStart = 0;
+var sessionLog = []; // {category, correct, reactionTime}
+
+function shuffle(arr){
+  for(var i=arr.length-1;i>0;i--){
+    var j = Math.floor(Math.random()*(i+1));
+    var t = arr[i]; arr[i]=arr[j]; arr[j]=t;
+  }
+  return arr;
+}
+function fmtMoney(v){ return 'R$ ' + Math.round(v).toLocaleString('pt-BR'); }
+function getHighScore(level){
+  try{ return parseInt(localStorage.getItem('golpeounao_hs_lvl'+level) || '0', 10); }catch(e){ return 0; }
+}
+function setHighScore(level, val){
+  try{
+    var cur = getHighScore(level);
+    if(val > cur) localStorage.setItem('golpeounao_hs_lvl'+level, String(val));
+  }catch(e){}
+}
+
+function updateClock(){
+  var d = new Date();
+  document.getElementById('clock').textContent = String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+updateClock(); setInterval(updateClock, 30000);
+
+var startScreen = document.getElementById('start-screen');
+var endScreen = document.getElementById('end-screen');
+var gameArea = document.getElementById('game-area');
+var appSlot = document.getElementById('app-slot');
+var optionsEl = document.getElementById('options');
+var feedbackEl = document.getElementById('feedback');
+var hud = document.getElementById('hud');
+var levelListEl = document.getElementById('level-list');
+
+function renderLevelSelect(){
+  var html = '';
+  [1,2,3,'random'].forEach(function(lv){
+    var meta = LEVELS[lv];
+    var count = lv === 'random' ? SCENARIOS.length : SCENARIOS.filter(function(s){return s.level===lv;}).length;
+    var hs = getHighScore(lv);
+    html += '<button class="level-card" data-level="'+lv+'">'+
+      '<div class="lc-top"><span class="lc-name">'+meta.name+'</span><span class="lc-dot" style="background:'+meta.color+'"></span></div>'+
+      '<div class="lc-desc">'+meta.desc+'</div>'+
+      '<div class="lc-meta"><span>'+count+' cenários</span><span class="'+(hs>0?'lc-score':'')+'">'+(hs>0?('recorde: '+fmtMoney(hs)):'ainda não jogado')+'</span></div>'+
+      '</button>';
+  });
+  levelListEl.innerHTML = html;
+  levelListEl.querySelectorAll('.level-card').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if(busy) return;
+      var lv = btn.getAttribute('data-level');
+      currentLevel = lv === 'random' ? 'random' : parseInt(lv,10);
+      startLevel();
+    });
+  });
+}
+renderLevelSelect();
+
+function startLevel(){
+  startScreen.style.display = 'none';
+  endScreen.style.display = 'none';
+  gameArea.style.display = 'flex';
+  hud.style.display = 'flex';
+  round = 0; totalEvitado = 0; totalPerdido = 0; sessionLog = [];
+  currentPool = currentLevel === 'random'
+    ? shuffle(SCENARIOS.slice())
+    : shuffle(SCENARIOS.filter(function(s){return s.level===currentLevel;}));
+  nextRound();
+}
+
+var currentPool = [];
+var currentOptions = [];
+
+document.getElementById('btn-restart').addEventListener('click', function(){
+  if(busy) return;
+  startLevel();
+});
+document.getElementById('btn-levels').addEventListener('click', function(){
+  if(busy) return;
+  endScreen.style.display = 'none';
+  startScreen.style.display = 'flex';
+  renderLevelSelect();
+});
+document.getElementById('btn-next-level').addEventListener('click', function(){
+  if(busy) return;
+  currentLevel = currentLevel + 1;
+  startLevel();
+});
+
+function updateHud(){
+  document.getElementById('hud-money').textContent = fmtMoney(totalEvitado);
+  document.getElementById('hud-round').textContent = round + ' / ' + currentPool.length;
+}
+
+function nextRound(){
+  feedbackEl.classList.remove('show','correct','wrong');
+  busy = false;
+  if(round >= currentPool.length){
+    endGame();
+    return;
+  }
+  var scenario = currentPool[round];
+  round++;
+  updateHud();
+  renderScenario(scenario);
+  scenarioStart = performance.now();
+  startTimer(scenario);
+}
+
+function startTimer(scenario){
+  clearInterval(timerInterval);
+  var meta = currentLevel === 'random' ? LEVELS[scenario.level] : LEVELS[currentLevel];
+  var progress = round / currentPool.length;
+  timerMax = Math.max(meta.timerFloor, meta.timerBase - progress * (meta.timerBase - meta.timerFloor));
+  timeLeft = timerMax;
+  var bar = document.getElementById('timerbar');
+  bar.style.width = '100%';
+  bar.style.background = 'var(--safe)';
+  var start = performance.now();
+  timerInterval = setInterval(function(){
+    var elapsed = (performance.now() - start)/1000;
+    timeLeft = timerMax - elapsed;
+    var pct = Math.max(0, (timeLeft/timerMax)*100);
+    bar.style.width = pct+'%';
+    bar.style.background = pct < 30 ? 'var(--danger)' : (pct < 60 ? 'var(--warn)' : 'var(--safe)');
+    if(timeLeft <= 0){
+      clearInterval(timerInterval);
+      if(!busy) resolveChoice(scenario, null);
+    }
+  }, 50);
+}
+
+function waveHtml(){
+  var bars = '';
+  var heights = [6,12,18,9,15,20,8,14,17,10,13,19,7,11];
+  heights.forEach(function(h){ bars += '<span style="height:'+h+'px"></span>'; });
+  return bars;
+}
+
+function renderScenario(s){
+  var html = '';
+  var h = s.header || {};
+  if(s.app === 'wa'){
+    var content = s.voice
+      ? '<div class="voice-bubble"><div class="play">▶</div><div class="wave">'+waveHtml()+'</div><div class="dur">'+s.voiceDur+'</div></div>'
+      : '<div class="bubble">'+s.bubble+'<span class="time">'+randomTime()+' ✓✓</span></div>';
+    html = '<div class="app-view wa">'+
+      '<div class="app-header"><div class="avatar" style="background:'+h.avatarColor+'">'+h.avatar+'</div>'+
+      '<div class="who"><div class="name">'+h.name+'</div><div class="sub">'+(h.sub||'')+'</div></div></div>'+
+      '<div class="body">'+content+'</div></div>';
+  } else if(s.app === 'sms'){
+    html = '<div class="app-view sms">'+
+      '<div class="app-header"><div class="avatar" style="background:'+h.avatarColor+'">'+h.avatar+'</div>'+
+      '<div class="who"><div class="name">'+h.name+'</div><div class="sub">'+(h.sub||'')+'</div></div></div>'+
+      '<div class="body"><div class="bubble">'+s.bubble+'</div></div></div>';
+  } else if(s.app === 'call'){
+    html = '<div class="app-view call">'+
+      '<div class="caller-avatar">'+h.avatar+'</div>'+
+      '<div class="caller-name">'+h.name+'</div>'+
+      '<div class="caller-sub">'+(h.sub||'chamada recebida')+'</div>'+
+      '<div class="ring-label">● chamando…</div>'+
+      '<div class="body" style="padding:20px 6px 0;text-align:left;color:var(--ink-dim);font-size:13px;line-height:1.5;">"'+s.bubble+'"</div></div>';
+  } else if(s.app === 'bank'){
+    var inner = s.boleto
+      ? '<div class="boleto"><div class="l">Boleto recebido</div><div class="bar"></div><div class="code">34191.79001 01043.510047 91020.150008 1 984500001240</div><div class="ben">'+s.boletoBeneficiario+' · '+s.boletoValor+'</div></div><div class="notif">🔔 '+s.notif+'</div>'
+      : '<div class="balance-card"><div class="l">Saldo disponível</div><div class="v">'+s.balance+'</div></div><div class="notif">🔔 '+s.notif+'</div>';
+    html = '<div class="app-view bank">'+
+      '<div class="app-header"><div class="avatar" style="background:#1955b3">🏦</div>'+
+      '<div class="who"><div class="name">Meu Banco</div><div class="sub">conta corrente</div></div></div>'+
+      '<div class="body">'+inner+'</div></div>';
+  } else if(s.app === 'market'){
+    html = '<div class="app-view market">'+
+      '<div class="app-header"><div class="avatar" style="background:'+h.avatarColor+'">'+h.avatar+'</div>'+
+      '<div class="who"><div class="name">'+h.name+'</div><div class="sub">chat de anúncio</div></div></div>'+
+      '<div class="body"><div class="item-card"><div class="thumb"></div>'+
+      '<div class="info"><div class="t">'+s.item.title+'</div><div class="p">'+s.item.price+'</div></div></div>'+
+      '<div class="msg">'+s.bubble+'</div></div></div>';
+  } else if(s.app === 'browser'){
+    html = '<div class="app-view browser">'+
+      '<div class="app-header"><div class="url">🔒 '+s.url+'</div></div>'+
+      '<div class="body"><div class="qr"></div><div class="headline">'+s.headline+'</div><div class="desc">'+s.desc+'</div></div></div>';
+  } else if(s.app === 'doorbell'){
+    html = '<div class="app-view doorbell">'+
+      '<div class="db-label">🔔 Interfone tocando</div>'+
+      '<div class="feed">📹</div>'+
+      '<div class="visitor-name">'+s.visitorName+'</div>'+
+      '<div class="visitor-sub">'+s.visitorSub+'</div>'+
+      '<div class="speech">"'+s.speech+'"</div></div>';
+  } else if(s.app === 'atm'){
+    html = '<div class="app-view atm">'+
+      '<div class="atm-brand">▮▮▮ CAIXA ELETRÔNICO — TERMINAL 04</div>'+
+      '<div class="atm-msg">'+s.atmMsg+'</div>'+
+      '<div class="card-slot"></div>'+
+      '<div class="stranger"><div class="who">Pessoa ao seu lado</div>"'+s.stranger+'"</div></div>';
+  }
+  appSlot.innerHTML = html;
+
+  currentOptions = shuffle(s.options.map(function(o){ return {label:o.label, correct:o.correct}; }));
+  var optHtml = '';
+  currentOptions.forEach(function(opt, idx){
+    optHtml += '<button class="opt-btn" data-idx="'+idx+'">'+opt.label+'</button>';
+  });
+  optionsEl.innerHTML = optHtml;
+  optionsEl.querySelectorAll('.opt-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if(busy) return;
+      resolveChoice(s, parseInt(btn.getAttribute('data-idx'),10));
+    });
+  });
+}
+
+function randomTime(){
+  var hh = 18 + Math.floor(Math.random()*5);
+  var mm = Math.floor(Math.random()*60);
+  return String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0');
+}
+
+function resolveChoice(scenario, idx){
+  if(busy) return;
+  busy = true;
+  clearInterval(timerInterval);
+  optionsEl.querySelectorAll('.opt-btn').forEach(function(b){ b.disabled = true; });
+
+  var reactionTime = Math.min(timerMax, (performance.now() - scenarioStart)/1000);
+  var correct = idx !== null && !!currentOptions[idx].correct;
+
+  sessionLog.push({ category: scenario.category, correct: correct, reactionTime: idx===null ? timerMax : reactionTime });
+
+  var icon = document.getElementById('fb-icon');
+  var title = document.getElementById('fb-title');
+  var amount = document.getElementById('fb-amount');
+  var cat = document.getElementById('fb-cat');
+  var explain = document.getElementById('fb-explain');
+
+  feedbackEl.classList.remove('correct','wrong');
+  cat.textContent = CATEGORIES[scenario.category] || '';
+  if(correct){
+    totalEvitado += scenario.evitado;
+    feedbackEl.classList.add('correct');
+    icon.textContent = '✅';
+    title.textContent = scenario.isScam ? 'Golpe evitado!' : 'Boa leitura!';
+    amount.textContent = scenario.evitado > 0 ? '+ '+fmtMoney(scenario.evitado) : 'Sem prejuízo';
+    amount.style.color = 'var(--safe)';
+  } else {
+    totalPerdido += scenario.prejuizo;
+    feedbackEl.classList.add('wrong');
+    icon.textContent = idx===null ? '⏱️' : '❌';
+    title.textContent = idx===null ? 'Tempo esgotado' : (scenario.isScam ? 'Você caiu no golpe' : 'Reação equivocada');
+    amount.textContent = '− '+fmtMoney(scenario.prejuizo);
+    amount.style.color = 'var(--danger)';
+  }
+  explain.textContent = scenario.explain;
+  updateHud();
+  feedbackEl.classList.add('show');
+}
+
+document.getElementById('btn-next').addEventListener('click', function(){
+  feedbackEl.classList.remove('show');
+  setTimeout(nextRound, 180);
+});
+
+function endGame(){
+  gameArea.style.display = 'none';
+  hud.style.display = 'none';
+  endScreen.style.display = 'flex';
+  setHighScore(currentLevel, totalEvitado);
+
+  var meta = LEVELS[currentLevel];
+  var maxPossible = currentPool.reduce(function(sum,s){return sum + s.evitado;},0);
+  var pct = maxPossible > 0 ? (totalEvitado/maxPossible) : 0;
+
+  var rank, rankColor;
+  if(pct >= 0.85){ rank = 'SOBREVIVENTE LENDÁRIO'; rankColor='var(--safe)'; }
+  else if(pct >= 0.6){ rank = 'ESPECIALISTA EM SEGURANÇA'; rankColor='var(--safe)'; }
+  else if(pct >= 0.35){ rank = 'ALERTA AMARELO'; rankColor='var(--warn)'; }
+  else { rank = 'ALVO FÁCIL'; rankColor='var(--danger)'; }
+
+  document.getElementById('end-eyebrow').textContent = meta.name;
+  document.getElementById('end-title').textContent = fmtMoney(totalEvitado);
+  var badge = document.getElementById('end-rank');
+  badge.textContent = rank;
+  badge.style.background = 'rgba(255,255,255,0.06)';
+  badge.style.color = rankColor;
+  badge.style.border = '1px solid '+rankColor;
+
+  document.getElementById('end-summary').textContent =
+    'Você evitou '+fmtMoney(totalEvitado)+' e perdeu '+fmtMoney(totalPerdido)+' em decisões erradas ou tempo esgotado, em '+currentPool.length+' situações reais de golpe digital.';
+
+  var correctCount = sessionLog.filter(function(l){return l.correct;}).length;
+  var accuracy = sessionLog.length ? Math.round((correctCount/sessionLog.length)*100) : 0;
+  var avgReaction = sessionLog.length ? (sessionLog.reduce(function(s,l){return s+l.reactionTime;},0)/sessionLog.length) : 0;
+  document.getElementById('stat-accuracy').textContent = accuracy+'%';
+  document.getElementById('stat-reaction').textContent = avgReaction.toFixed(1)+'s';
+  document.getElementById('stat-highscore').textContent = fmtMoney(getHighScore(currentLevel));
+
+  var byCategory = {};
+  sessionLog.forEach(function(l){
+    if(!byCategory[l.category]) byCategory[l.category] = {hits:0,total:0};
+    byCategory[l.category].total++;
+    if(l.correct) byCategory[l.category].hits++;
+  });
+  var catHtml = '';
+  Object.keys(byCategory).forEach(function(key){
+    var d = byCategory[key];
+    var p = Math.round((d.hits/d.total)*100);
+    var barColor = p >= 70 ? 'var(--safe)' : (p >= 40 ? 'var(--warn)' : 'var(--danger)');
+    catHtml += '<div class="cat-row"><div class="cat-name">'+(CATEGORIES[key]||key)+'</div>'+
+      '<div class="cat-bar-wrap"><div class="cat-bar" style="width:'+p+'%;background:'+barColor+'"></div></div>'+
+      '<div class="cat-pct">'+p+'%</div></div>';
+  });
+  document.getElementById('cat-list').innerHTML = catHtml;
+
+  // weakest category callout — only when there's a meaningful miss to flag
+  var weakEl = document.getElementById('weak-callout');
+  var weakestKey = null, weakestPct = 101;
+  Object.keys(byCategory).forEach(function(key){
+    var d = byCategory[key];
+    var p = (d.hits/d.total)*100;
+    if(p < weakestPct){ weakestPct = p; weakestKey = key; }
+  });
+  if(weakestKey && weakestPct < 100){
+    weakEl.style.display = 'block';
+    weakEl.innerHTML = '⚠️ Seu ponto mais frágil neste nível: <b>'+(CATEGORIES[weakestKey]||weakestKey)+'</b>. Vale revisar esse padrão antes de avançar.';
+  } else {
+    weakEl.style.display = 'none';
+  }
+
+  // next-level progression
+  var nextBtn = document.getElementById('btn-next-level');
+  if(currentLevel < 3){
+    nextBtn.style.display = 'block';
+    nextBtn.textContent = 'PRÓXIMO NÍVEL → ' + LEVELS[currentLevel+1].name.split(' · ')[1];
+  } else {
+    nextBtn.style.display = 'none';
+  }
+}
+
+})();
+</script>
+</body>
+</html>
